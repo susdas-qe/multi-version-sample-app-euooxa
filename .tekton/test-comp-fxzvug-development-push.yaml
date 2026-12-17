@@ -1,0 +1,43 @@
+apiVersion: tekton.dev/v1
+kind: PipelineRun
+metadata:
+  annotations:
+    build.konflux-ci.dev/commit_sha: '{{revision}}'
+    build.konflux-ci.dev/context: go-app
+    build.konflux-ci.dev/repo: https://github.com/susdas-qe/multi-version-sample-app-euooxa?rev={{revision}}
+    build.konflux-ci.dev/target_branch: '{{target_branch}}'
+    build.konflux-ci.dev/version: development
+    pipelinesascode.tekton.dev/cancel-in-progress: "false"
+    pipelinesascode.tekton.dev/max-keep-runs: "3"
+    pipelinesascode.tekton.dev/on-cel-expression: event == "push" && target_branch
+      == "development" && builds_enabled == "true" && ( "go-app/***".pathChanged()
+      || ".tekton/test-comp-fxzvug-development-push.yaml".pathChanged() )
+  labels:
+    build.konflux-ci.dev/component: test-comp-fxzvug
+    pipelines.konflux-ci.dev/type: build
+  name: test-comp-fxzvug-development-on-push
+  namespace: build-e2e-yjco
+spec:
+  params:
+  - name: git-url
+    value: '{{source_url}}'
+  - name: revision
+    value: '{{revision}}'
+  - name: output-image
+    value: quay.io/redhat-appstudio-qe/build-e2e-yjco/test-comp-fxzvug:{{revision}}
+  - name: dockerfile
+    value: docker/Dockerfile
+  - name: path-context
+    value: go-app
+  pipelineRef:
+    params:
+    - name: url
+      value: https://github.com/susdas-qe/multi-version-sample-app-euooxa
+    - name: revision
+      value: with-pipeline-config
+    - name: pathInRepo
+      value: .tekton/pull-request.yaml
+    resolver: git
+  taskRunTemplate:
+    serviceAccountName: build-pipeline-test-comp-fxzvug
+status: {}
